@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Search Service</title><link rel="stylesheet" href="theme.css"><style>mark{background:#facc15;color:#000;padding:0 2px}.hit{padding:8px 0;border-bottom:1px solid #2a3140}</style></head><body>
+<header><h1>Search Service (BM25)</h1><span class="sub">Inverted index · BM25 · typo tolerance · prefix · facets. Try "kubernets" or "shard".</span></header>
+<main><div class="panel"><input id="q" placeholder="search 18 tech articles..." style="width:100%" autofocus><div class="row" style="margin-top:6px"><label><input type="checkbox" id="fz" checked> typo tolerance</label><span id="fc" class="mut"></span></div><div id="out"></div></div>
+<p class="mut">Source: <a href="https://github.com/princ09/search-service-bm25">github.com/princ09/search-service-bm25</a></p></main>
+<script type="module">
+import { SearchIndex } from './search.js'; import { DOCS } from './data.js';
+const s=new SearchIndex(); DOCS.forEach(d=>s.add(d)); const $=i=>document.getElementById(i); let cat='';
+function run(){ const r=s.search($('q').value,{fuzzy:$('fz').checked,filter:cat?{category:cat}:{},facets:['category']});
+ $('fc').innerHTML=Object.entries(r.facets.category).map(([k,v])=>`<a href="#" data-c="${k}">${k} (${v})</a>`).join(' · ')+(cat?` · <a href="#" data-c="">clear</a>`:'');
+ $('out').innerHTML=$('q').value?`<p class="mut">${r.total} results</p>`+r.hits.map(h=>`<div class="hit"><b>${h.doc.title}</b> <span class="mut">[${h.doc.category}] score ${h.score.toFixed(2)}</span><div>${h.snippet}</div></div>`).join(''):''; document.querySelectorAll('[data-c]').forEach(a=>a.onclick=e=>{e.preventDefault();cat=a.dataset.c;run();}); }
+$('q').oninput=run; $('fz').onchange=run;
+</script></body></html>

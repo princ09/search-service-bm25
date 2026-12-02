@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SearchIndex, editDistance, tokenize } from '../docs/search.js';
+import { DOCS } from '../docs/data.js';
+const mk = () => { const s = new SearchIndex(); DOCS.forEach(d => s.add(d)); return s; };
+test('tokenize drops stopwords, handles unicode', () => { assert.deepEqual(tokenize('The café of Rust'), ['café', 'rust']); });
+test('edit distance', () => { assert.equal(editDistance('kitten', 'sitting', 5), 3); assert.equal(editDistance('abc', 'abc'), 0); assert.ok(editDistance('abcdef', 'xyz', 2) > 2); });
+test('BM25 ranks title matches first', () => { const r = mk().search('kubernetes'); assert.equal(r.hits[0].id, 'd1'); });
+test('typo tolerance', () => { assert.equal(mk().search('kubernets').hits[0].id, 'd1'); assert.equal(mk().search('kubernets', { fuzzy: false }).total, 0); });
+test('prefix and multi-term relevance', () => { const r = mk().search('shard database'); assert.equal(r.hits[0].id, 'd5'); assert.ok(mk().search('postgre').total >= 1); });
+test('filters and facets', () => { const r = mk().search('search', { filter: { category: 'search' }, facets: ['category'] }); assert.ok(r.hits.every(h => h.doc.category === 'search')); const f = mk().search('database', { facets: ['category'] }); assert.ok(f.facets.category.database >= 2); });
+test('update and remove', () => { const s = mk(); assert.ok(s.remove('d1')); assert.equal(s.search('kubernetes', { fuzzy: false }).total, 0); s.add({ id: 'x', title: 'Kubernetes again', body: '' }); assert.equal(s.search('kubernetes').hits[0].id, 'x'); });
+test('highlight', () => { assert.match(mk().search('embeddings').hits[0].snippet, /<mark>/i); });
